@@ -7,10 +7,10 @@ The SVG is drawn straight at each size with [resvg](https://github.com/RazrFalco
 ## Install
 
 ```sh
-npm install --save-dev app-icon-kit
+npm install --save-dev @abdell1999/app-icon-kit
 ```
 
-Node 20 or newer. Or run it once with `npx app-icon-kit`.
+Node 20 or newer. Or run it once with `npx @abdell1999/app-icon-kit`. The command it installs is `app-icon-kit`.
 
 ## Configuration
 

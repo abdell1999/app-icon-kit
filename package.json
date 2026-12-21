@@ -1,5 +1,5 @@
 {
-  "name": "app-icon-kit",
+  "name": "@abdell1999/app-icon-kit",
   "version": "0.1.0",
   "description": "Generate every app icon (web/PWA, Chrome extension, Tauri, Android, Electron, Linux) from one SVG, and check what an app ships.",
   "keywords": [
@@ -23,6 +23,9 @@
   "license": "MIT",
   "author": "Abdellah (abdell1999)",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "app-icon-kit": "dist/cli.js"
   },
