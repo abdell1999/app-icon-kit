@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs, USAGE, type Args } from './args'
+import { check } from './check'
 import { ConfigError, loadConfig } from './config'
 import { generate } from './generate'
 
@@ -36,8 +37,10 @@ export async function main(argv: string[], io: Io): Promise<number> {
   try {
     const config = loadConfig(resolve(io.cwd, args.config))
     if (args.command === 'check') {
-      io.err('check is not available yet')
-      return 1
+      const problems = check(config, args.dir ? resolve(io.cwd, args.dir) : undefined)
+      for (const p of problems) io.out(`${p.level}: ${p.message}`)
+      if (problems.length === 0) io.out('ok')
+      return problems.some((p) => p.level === 'error') ? 1 : 0
     }
     const { written } = generate(config, { dryRun: args.dryRun, log: io.out })
     io.out(`\n${args.dryRun ? 'Would write' : 'Wrote'} ${written.length} files.`)
