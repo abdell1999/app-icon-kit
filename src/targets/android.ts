@@ -1,4 +1,4 @@
-import { dirname } from 'node:path'
+import { dirname, relative } from 'node:path'
 import type { Config } from '../config'
 import { pngFile, textFile, type FileSpec, type TargetPlan } from '../files'
 
@@ -49,7 +49,7 @@ export function androidPlan(config: Config): TargetPlan[] {
       `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">${bg.toUpperCase()}</color>\n</resources>\n`),
   )
   const snippet = 'AndroidManifest.xml <application>: android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"\n'
-    + `play-store-512.png (Play Store listing) is written to ${dirname(android.out)}, outside res/: a loose file inside res/ breaks the build.`
+    + `play-store-512.png (Play Store listing) is written to ${relative(config.root, dirname(android.out)).split('\\').join('/') || '.'}, outside res/: a loose file inside res/ breaks the build.`
   const plans: TargetPlan[] = [{ target: 'android', out: android.out, files, snippet }]
   if (android.mirror) plans.push({ target: 'android', out: android.mirror, files })
   plans.push({ target: 'android', out: dirname(android.out), files: [pngFile('play-store-512.png', 512, src, { background: bg })] })
