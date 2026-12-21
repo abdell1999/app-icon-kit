@@ -95,6 +95,12 @@ describe('loadConfig', () => {
     expect(p).toEqual([expect.stringMatching(/variants\.small.*square/)])
   })
 
+  it('rejects SVGs that resvg cannot read', () => {
+    const p = problems(setup({ source: 'icon.svg', targets: { electron: { out: 'b' } } },
+      { 'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect' }))
+    expect(p).toEqual([expect.stringMatching(/source.*icon\.svg/)])
+  })
+
   it('names the file when the JSON is broken or missing', () => {
     expect(problems(setup('{ nope'))).toEqual([expect.stringMatching(/icons\.config\.json/)])
     expect(() => loadConfig(join(tmpdir(), 'no-such-dir-aik', 'icons.config.json'))).toThrow(ConfigError)

@@ -1,3 +1,4 @@
+import { Resvg } from '@resvg/resvg-js'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseSvg, type SvgSource } from './svg'
@@ -78,7 +79,14 @@ export function loadConfig(path: string): Config {
       return undefined
     }
     try {
-      return { svg: parseSvg(text, `"${label}" (${value})`), path: p }
+      const svg = parseSvg(text, `"${label}" (${value})`)
+      // Drawn later inside another SVG, a file resvg cannot read would come out blank without any error.
+      try {
+        new Resvg(text, { font: { loadSystemFonts: false } })
+      } catch (e) {
+        throw new Error(`"${label}" (${value}): not a valid SVG: ${(e as Error).message}`)
+      }
+      return { svg, path: p }
     } catch (e) {
       problems.push((e as Error).message)
       return undefined
