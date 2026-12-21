@@ -18,12 +18,30 @@ function resourceExists(res: string, type: string, name: string): boolean {
   return folders(res, type).some((dir) => readdirSync(dir).some((f) => f.replace(/\.[^.]+$/, '') === name))
 }
 
-/** Every @mipmap, @drawable and @color that the adaptive icon XML files cite exists. */
+const LAUNCHER = ['ic_launcher', 'ic_launcher_round', 'ic_launcher_foreground', 'ic_launcher_monochrome']
+
+/**
+ * Launcher icons in the density folders in another format than the generated PNG (Android Studio's
+ * template ships .webp): Gradle stops with "Duplicate resources" when both exist.
+ */
+export function strayLaunchers(res: string): string[] {
+  if (!existsSync(res)) return []
+  return folders(res, 'mipmap')
+    .filter((dir) => !dir.endsWith('anydpi-v26'))
+    .flatMap((dir) => readdirSync(dir)
+      .filter((f) => LAUNCHER.includes(f.replace(/\.[^.]+$/, '')) && !f.endsWith('.png'))
+      .map((f) => join(dir, f)))
+}
+
+/** No stray launcher icons, and every @mipmap, @drawable and @color that the adaptive icon XML files cite exists. */
 export function checkAndroid(config: Config): Problem[] {
   const android = config.targets.android
   if (!android) return []
   const problems: Problem[] = []
   for (const res of [android.out, ...(android.mirror ? [android.mirror] : [])]) {
+    for (const stray of strayLaunchers(res)) {
+      problems.push(error(`${show(stray, config.root)}: duplicate of the generated PNG, Gradle refuses both; delete it`))
+    }
     const anydpi = join(res, 'mipmap-anydpi-v26')
     if (!existsSync(anydpi)) continue
     for (const file of readdirSync(anydpi).filter((f) => f.endsWith('.xml'))) {

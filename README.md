@@ -36,7 +36,7 @@ Create `icons.config.json` and run `app-icon-kit` from the same folder. Every pa
 }
 ```
 
-- `source`: a square SVG (by its `viewBox`, or by `width` and `height` when there is no `viewBox`). Text inside it is drawn without system fonts, so convert it to paths; the tool warns when it finds `<text>`.
+- `source`: a square SVG (by its `viewBox`, or by `width` and `height` when there is no `viewBox`). Text is drawn with the fonts installed on the machine, so the tool warns when it finds `<text>`: convert it to paths for the same result everywhere. Images inside the SVG must be embedded as `data:` URIs; one linked by path is refused.
 - `variants` (all optional):
   - `small`: a simpler drawing for 16 to 48 px (favicon, small extension icons).
   - `foreground`: the drawing for maskable and adaptive icons, without its own background. Without it, `source` is used.
@@ -76,7 +76,7 @@ app-icon-kit check dist            # check a built site instead of the web out f
 - web: the manifest linked from `index.html` (or `manifest.webmanifest`, `site.webmanifest`, `manifest.json`): every local `src` exists and has the size its `sizes` says, there is a 192 and a 512 icon with no `purpose` or with `any`, and a `maskable` one. `/x` paths are read from the site folder and `x` from the manifest's folder, like a browser does; remote ones are only listed. The `<link rel="icon">` files exist, the apple-touch icon is an opaque 180 PNG, and there is a favicon;
 - extension: every icon in `icons` and `action.default_icon` of `manifest.json` exists and has the size of its key;
 - tauri: every path in `bundle.icon` of `tauri.conf.json` exists and can be read;
-- android: every `@mipmap`, `@drawable` and `@color` the adaptive icon XML cites exists.
+- android: every `@mipmap`, `@drawable` and `@color` the adaptive icon XML cites exists, and no launcher icon is left in another format (such as the `.webp` files of Android Studio's template), which Gradle refuses as duplicate resources. `generate` warns about those too, but does not delete them.
 
 A missing manifest, `manifest.json` or `tauri.conf.json` is a warning, not an error.
 

@@ -1,8 +1,7 @@
 import type { TargetName } from './config'
 import { writeIcns } from './icns'
 import { writeIco } from './ico'
-import { renderPng } from './render'
-import { compose, type ComposeOptions, type SvgSource } from './svg'
+import { draw, type ComposeOptions, type SvgSource } from './svg'
 
 export type FileSpec =
   | { path: string; kind: 'png'; size: number; opaque: boolean; render: () => Buffer }
@@ -20,15 +19,15 @@ export interface TargetPlan {
 
 /** A PNG drawn from `svg`. `opaque` says it must have no transparent pixel (true whenever a background is set). */
 export function pngFile(path: string, size: number, svg: SvgSource, opts: ComposeOptions = {}): FileSpec {
-  return { path, kind: 'png', size, opaque: !!opts.background && !opts.circle, render: () => renderPng(compose(svg, opts), size) }
+  return { path, kind: 'png', size, opaque: !!opts.background && !opts.circle, render: () => draw(svg, opts, size) }
 }
 
 export function icoFile(path: string, sizes: number[], pick: (size: number) => SvgSource): FileSpec {
-  return { path, kind: 'ico', sizes, render: () => writeIco(sizes.map((size) => ({ size, png: renderPng(compose(pick(size), {}), size) }))) }
+  return { path, kind: 'ico', sizes, render: () => writeIco(sizes.map((size) => ({ size, png: draw(pick(size), {}, size) }))) }
 }
 
 export function icnsFile(path: string, sizes: number[], svg: SvgSource): FileSpec {
-  return { path, kind: 'icns', sizes, render: () => writeIcns(sizes.map((size) => ({ size, png: renderPng(compose(svg, {}), size) }))) }
+  return { path, kind: 'icns', sizes, render: () => writeIcns(sizes.map((size) => ({ size, png: draw(svg, {}, size) }))) }
 }
 
 export function textFile(path: string, kind: 'svg' | 'xml', text: string): FileSpec {

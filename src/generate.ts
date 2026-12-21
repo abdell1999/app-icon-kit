@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { strayLaunchers } from './check/android'
 import type { Config } from './config'
 import type { TargetPlan } from './files'
 import { plansFor } from './plans'
@@ -17,7 +18,7 @@ export function generate(config: Config, opts: GenerateOptions, plans: TargetPla
   const svgs = [['source', config.source], ...Object.entries(config.variants).map(([k, v]) => [`variants.${k}`, v])] as const
   for (const [label, svg] of svgs) {
     if (svg && typeof svg === 'object' && svg.hasText) {
-      opts.log(`warning: ${label} uses <text>; system fonts are not loaded, so the render may differ from the browser. Convert text to paths.`)
+      opts.log(`warning: ${label} uses <text>; it is drawn with the fonts installed on this machine, so it can differ elsewhere. Convert text to paths.`)
     }
   }
 
@@ -30,6 +31,11 @@ export function generate(config: Config, opts: GenerateOptions, plans: TargetPla
       writeFileSync(path, data)
     }
     opts.log(relative(config.root, path))
+  }
+  for (const res of [config.targets.android?.out, config.targets.android?.mirror]) {
+    for (const stray of res ? strayLaunchers(res) : []) {
+      opts.log(`warning: ${relative(config.root, stray)} is a duplicate of a generated PNG and Gradle refuses both; delete it`)
+    }
   }
   for (const plan of plans) {
     if (plan.snippet) opts.log(`\n${plan.snippet}`)

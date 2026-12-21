@@ -102,6 +102,15 @@ describe('check other targets', () => {
     expect(errors(check(config))).toEqual([expect.stringMatching(/@mipmap\/nope/)])
   })
 
+  it('finds launcher icons left in another format, which Gradle refuses as duplicates', () => {
+    const config = built({ android: { out: 'res' } })
+    writeFileSync(join(config.root, 'res', 'mipmap-hdpi', 'ic_launcher.webp'), 'x')
+    expect(errors(check(config))).toEqual([expect.stringMatching(/mipmap-hdpi\/ic_launcher\.webp.*duplicate/)])
+    const lines: string[] = []
+    generate(config, { dryRun: true, log: (l) => lines.push(l) })
+    expect(lines).toContainEqual(expect.stringMatching(/warning: .*ic_launcher\.webp/))
+  })
+
   it('finds an extension icon the manifest names but does not exist', () => {
     const config = built({ extension: { out: 'ext/icons', manifest: 'ext/manifest.json' } })
     writeFileSync(join(config.root, 'ext', 'manifest.json'), JSON.stringify({
