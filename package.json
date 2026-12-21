@@ -1,0 +1,53 @@
+{
+  "name": "app-icon-kit",
+  "version": "0.1.0",
+  "description": "Generate every app icon (web/PWA, Chrome extension, Tauri, Android, Electron, Linux) from one SVG, and check what an app ships.",
+  "keywords": [
+    "icons",
+    "favicon",
+    "pwa",
+    "maskable",
+    "tauri",
+    "android",
+    "electron",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abdell1999/app-icon-kit.git"
+  },
+  "homepage": "https://github.com/abdell1999/app-icon-kit#readme",
+  "bugs": {
+    "url": "https://github.com/abdell1999/app-icon-kit/issues"
+  },
+  "license": "MIT",
+  "author": "Abdellah (abdell1999)",
+  "type": "module",
+  "bin": {
+    "app-icon-kit": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint:pkg": "publint && attw --pack --profile esm-only",
+    "prepublishOnly": "pnpm test && pnpm typecheck && pnpm build"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@types/node": "^22.0.0",
+    "publint": "^0.3.25",
+    "tsup": "^9.0.0",
+    "typescript": "~5.8.3",
+    "vitest": "^4.1.12"
+  }
+}
