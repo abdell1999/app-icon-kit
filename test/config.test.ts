@@ -58,6 +58,32 @@ describe('loadConfig', () => {
     expect(c.targets.linux).toEqual({ out: join(dir, 'packaging/hicolor'), name: 'ai.example.app' })
   })
 
+  it('reads the names, sizes and store icon of the extension', () => {
+    const ext = (extra: object) => setup({ source: 'icon.svg', targets: { extension: { out: 'public', ...extra } } })
+    const path = ext({ name: '{size}.png', sizes: [16, 128], store: 'store/icon.png' })
+    expect(loadConfig(path).targets.extension).toEqual({ out: join(path, '../public'), name: '{size}.png', sizes: [16, 128], store: join(path, '../store/icon.png') })
+    const off = ext({ store: false })
+    expect(loadConfig(off).targets.extension).toEqual({ out: join(off, '../public'), store: false })
+    for (const name of ['icon.png', '{size}.svg', 'a/{size}.png', 'a\\{size}.png', '{size}{size}.png', 3]) {
+      expect(problems(ext({ name })), String(name)).toEqual([expect.stringMatching(/targets\.extension\.name/)])
+    }
+    for (const sizes of [[], 16, [0], [16.5], ['16'], [16, 16], [2048]]) {
+      expect(problems(ext({ sizes })), JSON.stringify(sizes)).toEqual([expect.stringMatching(/targets\.extension\.sizes/)])
+    }
+    for (const store of [true, '', 3, 'store/icon.svg']) {
+      expect(problems(ext({ store })), String(store)).toEqual([expect.stringMatching(/targets\.extension\.store/)])
+    }
+  })
+
+  it('reads smallUpTo and rejects it when it makes no sense', () => {
+    const base = { source: 'icon.svg', targets: { tauri: { out: 't' } } }
+    expect(loadConfig(setup({ ...base, variants: { small: 'icon.svg' }, smallUpTo: 32 })).smallUpTo).toBe(32)
+    for (const smallUpTo of [0, 16.5, '32']) {
+      expect(problems(setup({ ...base, variants: { small: 'icon.svg' }, smallUpTo })), String(smallUpTo)).toEqual([expect.stringMatching(/smallUpTo/)])
+    }
+    expect(problems(setup({ ...base, smallUpTo: 32 }))).toEqual([expect.stringMatching(/smallUpTo.*variants\.small/)])
+  })
+
   it('expands short colours', () => {
     expect(loadConfig(setup({ source: 'icon.svg', background: '#AbC', targets: { web: { out: 'p' } } })).background).toBe('#aabbcc')
   })

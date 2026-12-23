@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs'
 import type { Config } from '../config'
-import { icoFile, pngFile, textFile, type FileSpec, type TargetPlan } from '../files'
+import { drawingFor, icoFile, pngFile, textFile, type FileSpec, type TargetPlan } from '../files'
 
 /** Side of the drawing in a maskable icon: the safe zone is a circle of 80 % of the side. */
 export const MASKABLE_SCALE = 0.8
@@ -13,8 +12,8 @@ export function webPlan(config: Config): TargetPlan {
   const fg = config.variants.foreground ?? config.source
   const mono = config.variants.monochrome
   const files: FileSpec[] = [
-    icoFile('favicon.ico', [16, 32, 48], () => small),
-    textFile('favicon.svg', 'svg', readFileSync(config.sourcePath, 'utf8')),
+    icoFile('favicon.ico', [16, 32, 48], (size) => drawingFor(config, size)),
+    textFile('favicon.svg', 'svg', small.text),
     pngFile('apple-touch-icon.png', 180, config.source, { background: bg }),
     pngFile('icon-192.png', 192, config.source),
     pngFile('icon-512.png', 512, config.source),

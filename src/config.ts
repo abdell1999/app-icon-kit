@@ -12,11 +12,22 @@ export interface Config {
   source: SvgSource
   sourcePath: string
   variants: { small?: SvgSource; foreground?: SvgSource; monochrome?: SvgSource }
+  /** Largest side, in pixels, drawn from `variants.small`; 48 when missing. */
+  smallUpTo?: number
   /** Opaque colour, as #rrggbb in lower case. */
   background?: string
   targets: {
     web?: { out: string }
-    extension?: { out: string; manifest?: string }
+    extension?: {
+      out: string
+      manifest?: string
+      /** File name with `{size}` in it; `icon-{size}.png` when missing. */
+      name?: string
+      /** Sides in pixels; 16, 32, 48 and 128 when missing. */
+      sizes?: number[]
+      /** Where the Chrome Web Store icon goes, absolute; false to leave it out. In `out` when missing. */
+      store?: string | false
+    }
     tauri?: { out: string; conf?: string }
     android?: { out: string; mirror?: string }
     electron?: { out: string }
@@ -33,9 +44,11 @@ export class ConfigError extends Error {
 
 const VARIANTS = ['small', 'foreground', 'monochrome'] as const
 const EXTRA_KEYS: Record<TargetName, string[]> = {
-  web: [], extension: ['manifest'], tauri: ['conf'], android: ['mirror'], electron: [], linux: ['name'],
+  web: [], extension: ['manifest', 'name', 'sizes', 'store'], tauri: ['conf'], android: ['mirror'], electron: [], linux: ['name'],
 }
 const LINUX_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+const EXTENSION_NAME = /^[^/\\{}]*\{size\}[^/\\{}]*\.png$/
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -111,6 +124,13 @@ export function loadConfig(path: string): Config {
     }
   }
 
+  let smallUpTo: number | undefined
+  if (raw.smallUpTo !== undefined) {
+    if (!Number.isInteger(raw.smallUpTo) || (raw.smallUpTo as number) < 1) problems.push('"smallUpTo" must be a whole number of pixels')
+    else if (!isObject(raw.variants) || raw.variants.small === undefined) problems.push('"smallUpTo" needs "variants.small"')
+    else smallUpTo = raw.smallUpTo as number
+  }
+
   const background = raw.background === undefined ? undefined : colour(raw.background, problems)
 
   const targets: Config['targets'] = {}
@@ -149,7 +169,23 @@ export function loadConfig(path: string): Config {
         } else targets.linux = { out, name: value.name }
       } else if (t === 'extension') {
         const manifest = optionalPath('manifest')
-        targets.extension = manifest ? { out, manifest } : { out }
+        const ext: NonNullable<Config['targets']['extension']> = manifest ? { out, manifest } : { out }
+        if (value.name !== undefined) {
+          if (typeof value.name === 'string' && EXTENSION_NAME.test(value.name)) ext.name = value.name
+          else problems.push('"targets.extension.name" must be a .png file name with {size} in it once (e.g. "icon-{size}.png")')
+        }
+        if (value.sizes !== undefined) {
+          const sizes = Array.isArray(value.sizes) ? (value.sizes as unknown[]) : []
+          const valid = sizes.filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 1024)
+          if (valid.length > 0 && valid.length === sizes.length && new Set(valid).size === valid.length) ext.sizes = valid
+          else problems.push('"targets.extension.sizes" must list different whole numbers from 1 to 1024')
+        }
+        if (value.store === false) ext.store = false
+        else if (value.store !== undefined) {
+          if (typeof value.store === 'string' && /\.png$/i.test(value.store)) ext.store = resolve(root, value.store)
+          else problems.push('"targets.extension.store" must be the path of a .png file, or false to leave it out')
+        }
+        targets.extension = ext
       } else if (t === 'tauri') {
         const conf = optionalPath('conf')
         targets.tauri = conf ? { out, conf } : { out }
@@ -167,5 +203,5 @@ export function loadConfig(path: string): Config {
   }
 
   if (problems.length > 0 || !source) throw new ConfigError(problems)
-  return { root, source: source.svg, sourcePath: source.path, variants, ...(background ? { background } : {}), targets }
+  return { root, source: source.svg, sourcePath: source.path, variants, ...(smallUpTo ? { smallUpTo } : {}), ...(background ? { background } : {}), targets }
 }

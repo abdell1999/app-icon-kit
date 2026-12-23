@@ -50,6 +50,11 @@ describe('webPlan', () => {
     expect(pixel(png(plan, 'icon-monochrome-512.png'), 5, 5)[3]).toBe(0)
   })
 
+  it('takes favicon.svg from the small variant when there is one', () => {
+    const plan = webPlan(makeConfig({ variants: { small: 'small.svg' }, targets: { web: { out: 'public' } } }, { 'small.svg': BLUE }))
+    expect(file(plan, 'favicon.svg').render()).toBe(BLUE)
+  })
+
   it('prints the manifest icons and the link tags', () => {
     const plan = webPlan(makeConfig({ variants: { monochrome: 'm.svg' }, targets: { web: { out: 'public' } } }, { 'm.svg': DOT }))
     const json = /\[[\s\S]*\]/.exec(plan.snippet ?? '')?.[0]
@@ -74,5 +79,30 @@ describe('extensionPlan', () => {
     expect(pixel(png(plan, 'icon-128.png'), 64, 64)).toEqual([255, 255, 255, 255])
     expect(pixel(png(plan, 'store-icon-128.png'), 8, 8)[3]).toBe(0)
     expect(JSON.parse(/\{[\s\S]*\}/.exec(plan.snippet ?? '')?.[0] ?? 'null').icons).toEqual({ 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' })
+  })
+
+  it('names the files, picks the sizes and moves the store icon as the config says', () => {
+    const plan = extensionPlan(makeConfig({
+      variants: { small: 'small.svg' },
+      targets: { extension: { out: 'public/icon', name: '{size}.png', sizes: [16, 48, 96, 128], store: 'store/icon.png' } },
+    }, { 'small.svg': BLUE }))
+    expect(paths(plan).map((p) => p.split('\\').join('/'))).toEqual(['16.png', '48.png', '96.png', '128.png', '../../store/icon.png'])
+    checkPngs(plan)
+    expect(pixel(png(plan, '48.png'), 2, 2)).toEqual([0, 0, 255, 255])
+    expect(pixel(png(plan, '96.png'), 48, 48)).toEqual([255, 255, 255, 255])
+    expect(JSON.parse(/\{[\s\S]*\}/.exec(plan.snippet ?? '')?.[0] ?? 'null').icons).toEqual({ 16: 'public/icon/16.png', 48: 'public/icon/48.png', 96: 'public/icon/96.png', 128: 'public/icon/128.png' })
+  })
+
+  it('draws the 128 px icon once, with the store padding, when both are the same file', () => {
+    const plan = extensionPlan(makeConfig({ targets: { extension: { out: 'public/icon', name: '{size}.png', store: 'public/icon/128.png' } } }))
+    expect(paths(plan)).toEqual(['16.png', '32.png', '48.png', '128.png'])
+    expect(pixel(png(plan, '128.png'), 64, 8)[3]).toBe(0)
+    expect(plan.snippet).toContain('"128": "public/icon/128.png"')
+  })
+
+  it('leaves the store icon out with store: false', () => {
+    const plan = extensionPlan(makeConfig({ targets: { extension: { out: 'public', name: 'icon{size}.png', store: false } } }))
+    expect(paths(plan)).toEqual(['icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'])
+    expect(plan.snippet).not.toContain('store')
   })
 })

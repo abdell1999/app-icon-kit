@@ -38,7 +38,7 @@ Create `icons.config.json` and run `app-icon-kit` from the same folder. Every pa
 
 - `source`: a square SVG (by its `viewBox`, or by `width` and `height` when there is no `viewBox`). Text is drawn with the fonts installed on the machine, so the tool warns when it finds `<text>`: convert it to paths for the same result everywhere. Images inside the SVG must be embedded as `data:` URIs; one linked by path is refused.
 - `variants` (all optional):
-  - `small`: a simpler drawing for 16 to 48 px (favicon, small extension icons).
+  - `small`: a simpler drawing for icons up to 48 px on web, extension, Tauri, Electron and Linux, and for `favicon.svg`. Change the limit with `"smallUpTo": 32` next to `variants`.
   - `foreground`: the drawing for maskable and adaptive icons, without its own background. Without it, `source` is used.
   - `monochrome`: a one-colour silhouette for themed icons (PWA and Android 13+). Without it, no monochrome icon is made.
 - `background`: an opaque colour, `#rgb` or `#rrggbb`, for the apple-touch icon, maskable icons, the Android adaptive background and the Play Store icon. Needed with `web` or `android`.
@@ -47,12 +47,18 @@ Create `icons.config.json` and run `app-icon-kit` from the same folder. Every pa
 
 | Target | Files |
 |---|---|
-| `web` | `favicon.ico` (16, 32, 48), `favicon.svg` (copy of the source), `apple-touch-icon.png` (180, opaque), `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `icon-monochrome-512.png` (only with the variant) |
+| `web` | `favicon.ico` (16, 32, 48), `favicon.svg` (copy of `small`, or of the source), `apple-touch-icon.png` (180, opaque), `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `icon-monochrome-512.png` (only with the variant) |
 | `extension` | `icon-16.png`, `icon-32.png`, `icon-48.png`, `icon-128.png`, `store-icon-128.png` (96 px drawing inside 128, as the Chrome Web Store asks) |
 | `tauri` | `32x32.png`, `64x64.png`, `128x128.png`, `128x128@2x.png`, `icon.png` (512), `icon.ico` (16 to 256), `icon.icns` (16 to 1024), `Square*Logo.png` and `StoreLogo.png` for the Microsoft Store |
 | `android` | in each `mipmap-mdpi` … `mipmap-xxxhdpi`: `ic_launcher.png`, `ic_launcher_round.png`, `ic_launcher_foreground.png`, `ic_launcher_monochrome.png` (only with the variant); `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`; `values/ic_launcher_background.xml`. `play-store-512.png` goes to the folder that holds `res`, because Android refuses loose files inside `res`. `mirror` writes the same `res` files to a second folder. |
 | `electron` | `icon.ico`, `icon.icns`, `icon.png` (512): what electron-builder looks for in its build resources folder |
 | `linux` | `<n>x<n>/apps/<name>.png` for 16, 22, 24, 32, 48, 64, 128, 256 and 512, and `scalable/apps/<name>.svg`. `out` is the `hicolor` folder itself. |
+
+The `extension` target takes three more options:
+
+- `name`: the file name, with `{size}` in it. Default `icon-{size}.png`; WXT projects often use `{size}.png`.
+- `sizes`: default `[16, 32, 48, 128]`.
+- `store`: path of the Chrome Web Store icon, so it can live outside the folder you ship, or `false` to leave it out. Point it at the manifest's own 128 px file to use the padded drawing for both.
 
 Safe zones: maskable PWA icons draw the foreground inside the centre 80 %, Android adaptive layers inside 66 of 108 dp, and the extension store icon inside 96 of 128 px, all on the `background` colour where the platform needs an opaque icon.
 
