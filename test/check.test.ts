@@ -111,6 +111,12 @@ describe('check other targets', () => {
     expect(lines).toContainEqual(expect.stringMatching(/warning: .*ic_launcher\.webp/))
   })
 
+  it('reads /x in the extension manifest from the extension folder, as Chrome does', () => {
+    const config = built({ extension: { out: 'ext/icons', manifest: 'ext/manifest.json' } })
+    writeFileSync(join(config.root, 'ext/manifest.json'), JSON.stringify({ icons: { 16: '/icons/icon-16.png' }, action: { default_icon: '/icons/icon-32.png' } }))
+    expect(errors(check(config))).toEqual([])
+  })
+
   it('finds an extension icon the manifest names but does not exist', () => {
     const config = built({ extension: { out: 'ext/icons', manifest: 'ext/manifest.json' } })
     writeFileSync(join(config.root, 'ext', 'manifest.json'), JSON.stringify({

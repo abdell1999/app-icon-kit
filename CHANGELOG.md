@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- `check`: extension icons written as `/icons/icon-16.png` in `manifest.json` are read from the extension folder.
+
 ## 0.1.1
 
 - Extension: `name`, `sizes` and `store` choose the file names, the sizes and where the Chrome Web Store icon goes (`false` leaves it out).

@@ -17,13 +17,15 @@ export function checkExtension(config: Config): Problem[] {
   }
   const base = dirname(path)
   const problems: Problem[] = []
+  /** `/x` starts at the extension folder, not at the disk root. */
+  const locate = (file: string) => resolve(base, file.replace(/^\/+/, ''))
   const checkMap = (value: unknown, field: string) => {
-    if (typeof value === 'string') problems.push(...checkImage(resolve(base, value), config.root, { context: field }))
+    if (typeof value === 'string') problems.push(...checkImage(locate(value), config.root, { context: field }))
     else if (value && typeof value === 'object') {
       for (const [size, file] of Object.entries(value)) {
         if (typeof file !== 'string') continue
         const n = Number(size)
-        problems.push(...checkImage(resolve(base, file), config.root, { ...(Number.isInteger(n) ? { sizes: [n] } : {}), context: `${field}.${size}` }))
+        problems.push(...checkImage(locate(file), config.root, { ...(Number.isInteger(n) ? { sizes: [n] } : {}), context: `${field}.${size}` }))
       }
     }
   }

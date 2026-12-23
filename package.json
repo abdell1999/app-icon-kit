@@ -1,6 +1,6 @@
 {
   "name": "@abdell1999/app-icon-kit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Generate every app icon (web/PWA, Chrome extension, Tauri, Android, Electron, Linux) from one SVG, and check what an app ships.",
   "keywords": [
     "icons",
