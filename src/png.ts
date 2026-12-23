@@ -1,4 +1,4 @@
-import { inflateSync } from 'node:zlib'
+import { deflateSync, inflateSync } from 'node:zlib'
 
 export interface PngInfo {
   width: number
@@ -114,6 +114,43 @@ export function decodePixels(buf: Buffer): { width: number; height: number; rgba
     }
   })
   return { width, height, rgba: out }
+}
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+
+function chunk(type: string, data: Buffer): Buffer {
+  const out = Buffer.alloc(12 + data.length)
+  out.writeUInt32BE(data.length, 0)
+  out.write(type, 4, 'ascii')
+  data.copy(out, 8)
+  let c = 0xffffffff
+  for (let i = 4; i < 8 + data.length; i++) c = CRC_TABLE[(c ^ out[i]!) & 0xff]! ^ (c >>> 8)
+  out.writeUInt32BE((c ^ 0xffffffff) >>> 0, 8 + data.length)
+  return out
+}
+
+/**
+ * The same pixels in a smaller file: resvg writes its PNGs fast, not small. No row filter, because on the flat
+ * colours of an icon it gives the smallest files. Always 8-bit RGBA, the only format Tauri takes.
+ * Returns `buf` itself when it is already smaller.
+ */
+export function packPng(buf: Buffer): Buffer {
+  const { width, height, rgba } = decodePixels(buf)
+  const stride = width * 4
+  const raw = Buffer.alloc((stride + 1) * height)
+  for (let y = 0; y < height; y++) rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride)
+  const data = deflateSync(raw, { level: 9, memLevel: 9 })
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(width, 0)
+  ihdr.writeUInt32BE(height, 4)
+  ihdr[8] = 8
+  ihdr[9] = 6
+  const out = Buffer.concat([SIGNATURE, chunk('IHDR', ihdr), chunk('IDAT', data), chunk('IEND', Buffer.alloc(0))])
+  return out.length < buf.length ? out : buf
 }
 
 export function readPng(buf: Buffer): PngInfo {

@@ -100,6 +100,15 @@ describe('extensionPlan', () => {
     expect(plan.snippet).toContain('"128": "public/icon/128.png"')
   })
 
+  it('writes the paths from public/ when the manifest is a build output', () => {
+    const icons = (out: string, extra = {}) => {
+      const plan = extensionPlan(makeConfig({ targets: { extension: { out, manifest: '.output/chrome-mv3/manifest.json', store: false, ...extra } } }))
+      return JSON.parse(/\{[\s\S]*\}/.exec(plan.snippet ?? '')?.[0] ?? 'null').icons
+    }
+    expect(icons('public/icons')).toEqual({ 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' })
+    expect(icons('src/public', { sizes: [16] })).toEqual({ 16: 'icon-16.png' })
+  })
+
   it('leaves the store icon out with store: false', () => {
     const plan = extensionPlan(makeConfig({ targets: { extension: { out: 'public', name: 'icon{size}.png', store: false } } }))
     expect(paths(plan)).toEqual(['icon16.png', 'icon32.png', 'icon48.png', 'icon128.png'])

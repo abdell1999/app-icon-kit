@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { readPng } from '../src/png'
+import { decodePixels, packPng, readPng } from '../src/png'
+import { renderPng } from '../src/render'
+import { draw, parseSvg } from '../src/svg'
 import { encodePng } from './pngutil'
 
 const rgba = (alpha: number[]) => [
@@ -45,5 +47,36 @@ describe('readPng', () => {
 
   it('rejects anything that is not a PNG', () => {
     expect(() => readPng(Buffer.from('hello world, not a png'))).toThrow('not a PNG')
+  })
+})
+
+describe('packPng', () => {
+  const gradient = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    + '<stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>'
+    + '<rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="200" r="90" fill="#fff" fill-opacity="0.4"/></svg>'
+
+  it('makes the file smaller without changing a pixel, still as 8-bit RGBA', () => {
+    for (const size of [16, 48, 256]) {
+      const raw = renderPng(gradient, size)
+      const packed = packPng(raw)
+      expect(packed.length, `${size}px`).toBeLessThan(raw.length)
+      expect(decodePixels(packed).rgba.equals(decodePixels(raw).rgba), `${size}px`).toBe(true)
+      // Tauri only takes RGBA icons, so opaque ones must not become RGB.
+      expect(readPng(packed)).toMatchObject({ width: size, height: size, colorType: 6, bitDepth: 8 })
+    }
+  })
+
+  it('keeps the colour of pixels with any alpha', () => {
+    const png = encodePng({ width: 2, height: 2, colorType: 6, rows: rgba([0, 1, 128, 255]) })
+    expect(decodePixels(packPng(png)).rgba.equals(decodePixels(png).rgba)).toBe(true)
+  })
+
+  it('never returns a bigger file', () => {
+    const once = packPng(renderPng(gradient, 64))
+    expect(packPng(once).length).toBeLessThanOrEqual(once.length)
+  })
+
+  it('is applied to the drawn icons', () => {
+    expect(draw(parseSvg(gradient, 'source'), {}, 128).length).toBeLessThan(renderPng(gradient, 128).length)
   })
 })

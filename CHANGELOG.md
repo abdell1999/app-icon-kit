@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Smaller PNG, ICO and ICNS files, with exactly the same pixels.
+- Extension: when `manifest` points to a build output such as `.output/chrome-mv3/manifest.json`, the printed `icons` paths start from `public/`.
+
 ## 0.1.2
 
 - `check`: extension icons written as `/icons/icon-16.png` in `manifest.json` are read from the extension folder.

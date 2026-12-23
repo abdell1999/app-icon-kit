@@ -1,3 +1,4 @@
+import { packPng } from './png'
 import { renderPng } from './render'
 
 export interface SvgSource {
@@ -54,7 +55,7 @@ const sourceOptions = (src: SvgSource) => ({ fonts: src.hasText })
 /** The PNG of `src` at `size` pixels with the options applied; straight from the source when there are none. */
 export function draw(src: SvgSource, opts: ComposeOptions, size: number): Buffer {
   const plain = (opts.scale ?? 1) === 1 && !opts.background && !opts.circle && !opts.monochrome
-  return plain ? renderPng(src.text, size, sourceOptions(src)) : renderPng(compose(src, opts, size), size)
+  return packPng(plain ? renderPng(src.text, size, sourceOptions(src)) : renderPng(compose(src, opts, size), size))
 }
 
 /**
