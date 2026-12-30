@@ -2,8 +2,11 @@ import type { Config } from '../config'
 import { drawingFor, icnsFile, icoFile, pngFile, type FileSpec, type TargetPlan } from '../files'
 import { ICNS_SIZES } from '../icns'
 
-/** Sizes inside icon.ico for Windows desktop apps (Tauri and Electron). */
-export const DESKTOP_ICO_SIZES = [16, 24, 32, 48, 64, 256]
+/**
+ * Sizes inside icon.ico for Windows desktop apps (Tauri and Electron). 32 goes first, as `tauri icon` does:
+ * older Tauri versions use the first image, whatever its size, for the window and the tray.
+ */
+export const DESKTOP_ICO_SIZES = [32, 16, 24, 48, 64, 256]
 const SQUARE_LOGOS = [30, 44, 71, 89, 107, 142, 150, 284, 310]
 
 export function tauriPlan(config: Config): TargetPlan {

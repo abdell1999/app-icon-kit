@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Tauri and Electron: the 32 px image goes first in `icon.ico`. Older Tauri versions (seen in `tauri-codegen` 2.6.2 and earlier) use the first image for the window and the tray, so they showed the 16 px one enlarged. Run `app-icon-kit` again to update the file.
+
 ## 0.1.3
 
 - Smaller PNG, ICO and ICNS files, with exactly the same pixels.

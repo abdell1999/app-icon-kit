@@ -37,7 +37,7 @@ describe('tauriPlan', () => {
   })
   it('keeps transparency and packs ICO and ICNS', () => {
     expect(readPng(file(plan, 'icon.png').render() as Buffer).opaque).toBe(false)
-    expect(readIco(file(plan, 'icon.ico').render() as Buffer)).toEqual([16, 24, 32, 48, 64, 256])
+    expect(readIco(file(plan, 'icon.ico').render() as Buffer)).toEqual([32, 16, 24, 48, 64, 256])
     expect(readIcns(file(plan, 'icon.icns').render() as Buffer)).toHaveLength(11)
   })
 })
@@ -47,7 +47,7 @@ describe('electronPlan', () => {
     const plan = electronPlan(makeConfig({ targets: { electron: { out: 'build' } } }))
     expect(paths(plan)).toEqual(['icon.ico', 'icon.icns', 'icon.png'])
     expect(sizes(plan)).toEqual({ 'icon.png': 512 })
-    expect(readIco(file(plan, 'icon.ico').render() as Buffer)).toEqual([16, 24, 32, 48, 64, 256])
+    expect(readIco(file(plan, 'icon.ico').render() as Buffer)).toEqual([32, 16, 24, 48, 64, 256])
     expect(readIcns(file(plan, 'icon.icns').render() as Buffer)).toHaveLength(11)
   })
 })
